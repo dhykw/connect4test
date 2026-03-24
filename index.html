@@ -286,7 +286,6 @@
   <div class="status" id="status">プレイヤー 1 のターン</div>
 
   <div class="board-area">
-    <div class="row-labels" id="rowLabels"></div>
     <div class="board-col">
       <div class="col-labels" id="colLabels"></div>
       <div class="col-buttons" id="colButtons"></div>
@@ -300,7 +299,7 @@
     <button class="reset-btn" onclick="resetGame()">リセット</button>
     <button class="mic-btn" id="micBtn" onclick="toggleVoice()" title="音声入力">🎤</button>
   </div>
-  <p class="desc" style="margin-top:10px;">タップ、もしくは「えーいち(A1)」などとマイクを押しながら話してください</p>
+  <p class="desc" style="margin-top:10px;">タップ、もしくは「エー」「ビー」「シー」などとマイクを押しながら話してください</p>
   <div class="voice-log" id="voiceLog"></div>
 
   <script>
@@ -314,25 +313,15 @@
     }
 
     function buildUI() {
-      // Row labels A-F
-      const rowLabels = document.getElementById('rowLabels');
-      rowLabels.innerHTML = '';
-      'ABCDEF'.split('').forEach(l => {
-        const el = document.createElement('div');
-        el.className = 'row-label';
-        el.textContent = l;
-        rowLabels.appendChild(el);
-      });
-
-      // Col labels 1-7
+      // Col labels A-G
       const colLabels = document.getElementById('colLabels');
       colLabels.innerHTML = '';
-      for (let c = 1; c <= COLS; c++) {
+      'ABCDEFG'.split('').forEach(l => {
         const el = document.createElement('div');
         el.className = 'col-label';
-        el.textContent = c;
+        el.textContent = l;
         colLabels.appendChild(el);
-      }
+      });
 
       // Col buttons
       const colButtons = document.getElementById('colButtons');
@@ -558,37 +547,25 @@
 
     // ---- Voice Input ----
 
+    // Column A-G mapped to index 0-6
     const colNames = [
-      ['いち', '一', '１', '1'],
-      ['に', '二', '２', '2'],
-      ['さん', '三', '３', '3'],
-      ['よん', 'し', '四', '４', '4'],
-      ['ご', '五', '５', '5'],
-      ['ろく', '六', '６', '6'],
-      ['なな', 'しち', '七', '７', '7'],
+      { col: 0, keys: ['えー', 'エー', 'a', 'A', 'Ａ', 'ａ'] },
+      { col: 1, keys: ['びー', 'ビー', 'b', 'B', 'Ｂ', 'ｂ'] },
+      { col: 2, keys: ['しー', 'シー', 'c', 'C', 'Ｃ', 'ｃ'] },
+      { col: 3, keys: ['でぃー', 'ディー', 'dい', 'd', 'D', 'Ｄ', 'ｄ'] },
+      { col: 4, keys: ['いー', 'イー', 'e', 'E', 'Ｅ', 'ｅ'] },
+      { col: 5, keys: ['えふ', 'エフ', 'f', 'F', 'Ｆ', 'ｆ'] },
+      { col: 6, keys: ['じー', 'ジー', 'g', 'G', 'Ｇ', 'ｇ'] },
     ];
 
     function parseColumn(text) {
-      // Remove row letter pronunciations (エー, ビー, シー, ディー, イー, エフ) to avoid
-      // e.g. "シー" (C) containing "し" being matched as column 4
-      text = text
-        .replace(/[えエ][ーｰ]/g, '')
-        .replace(/[びビ][ーｰ]/g, '')
-        .replace(/[しシ][ーｰ]/g, '')
-        .replace(/[でデ][ぃィ][ーｰ]/g, '')
-        .replace(/[いイ][ーｰ]/g, '')
-        .replace(/[えエ][ふフ]/g, '');
-
-      // Check longer keywords first to avoid partial matches
-      const priority = ['いち', 'さん', 'よん', 'ろく', 'なな', 'しち', 'に', 'し', 'ご',
-                        '1','2','3','4','5','6','7','１','２','３','４','５','６','７',
-                        '一','二','三','四','五','六','七'];
-      for (const kw of priority) {
-        if (text.includes(kw)) {
-          for (let i = 0; i < colNames.length; i++) {
-            if (colNames[i].includes(kw)) return i;
-          }
-        }
+      text = text.trim().toLowerCase();
+      // Longer patterns first to avoid partial matches (e.g. "えふ" before "え")
+      const sorted = [...colNames].sort((a, b) =>
+        Math.max(...b.keys.map(k => k.length)) - Math.max(...a.keys.map(k => k.length))
+      );
+      for (const { col, keys } of sorted) {
+        if (keys.some(k => text.includes(k.toLowerCase()))) return col;
       }
       return null;
     }
