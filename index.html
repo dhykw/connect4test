@@ -200,6 +200,22 @@
       background: #0070e0;
       transform: translateY(-2px);
     }
+
+    @media (max-width: 520px) {
+      .col-buttons {
+        grid-template-columns: repeat(7, 44px);
+        gap: 4px;
+        padding: 0 8px;
+      }
+      .col-btn { height: 22px; font-size: 0.8rem; }
+      .board { padding: 8px; }
+      .board-grid {
+        grid-template-columns: repeat(7, 44px);
+        grid-template-rows: repeat(6, 44px);
+        gap: 4px;
+      }
+      .cell { width: 44px; height: 44px; }
+    }
   </style>
 </head>
 <body>
