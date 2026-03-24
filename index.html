@@ -181,6 +181,18 @@
       transform: translateY(0);
     }
 
+    .prediction {
+      font-size: 1rem;
+      font-weight: bold;
+      margin-bottom: 10px;
+      height: 26px;
+      display: flex;
+      align-items: center;
+    }
+    .prediction.red-win    { color: #ff8080; }
+    .prediction.yellow-win { color: #ffe566; }
+    .prediction.draw       { color: rgba(255,255,255,0.55); }
+
     @keyframes drop {
       0%   { transform: translateY(-600%); }
       65%  { transform: translateY(6%); }
@@ -284,6 +296,7 @@
   </div>
 
   <div class="status" id="status">プレイヤー 1 のターン</div>
+  <div class="prediction" id="prediction"></div>
 
   <div class="board-area">
     <div class="board-col">
@@ -431,10 +444,27 @@
 
     function showPreview() {
       clearPreview();
-      if (gameOver) return;
+      if (gameOver) {
+        document.getElementById('prediction').textContent = '';
+        return;
+      }
       const g = grid.map(r => [...r]);
       const maximizing = currentPlayer === 2;
-      const [bestCol] = minimax(g, 7, -Infinity, Infinity, maximizing, -1, -1);
+      const [bestCol, score] = minimax(g, 7, -Infinity, Infinity, maximizing, -1, -1);
+
+      // 予測表示
+      const pred = document.getElementById('prediction');
+      if (score >= 900000) {
+        pred.textContent = 'このまま行くと黄が勝ちます';
+        pred.className = 'prediction yellow-win';
+      } else if (score <= -900000) {
+        pred.textContent = 'このまま行くと赤が勝ちます';
+        pred.className = 'prediction red-win';
+      } else {
+        pred.textContent = 'このまま行くと引き分けです';
+        pred.className = 'prediction draw';
+      }
+
       if (bestCol === null) return;
       const row = lowestRow(grid, bestCol);
       if (row === -1) return;
