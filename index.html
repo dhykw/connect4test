@@ -419,7 +419,7 @@
       }
       const g = grid.map(r => [...r]);
       const maximizing = currentPlayer === 2;
-      const [bestCol, score] = minimax(g, 8, -Infinity, Infinity, maximizing, -1, -1);
+      const [bestCol, score] = minimax(g, 10, -Infinity, Infinity, maximizing, -1, -1);
 
       // 予測表示
       const pred = document.getElementById('prediction');
