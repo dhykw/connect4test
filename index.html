@@ -231,37 +231,8 @@
     }
     button.reset-btn:hover { background: #0070e0; transform: translateY(-2px); }
 
-    /* Mic button */
-    .mic-btn {
-      width: 48px; height: 48px;
-      border-radius: 50%;
-      border: none;
-      background: #0055cc;
-      color: white;
-      font-size: 1.4rem;
-      cursor: pointer;
-      transition: all 0.2s;
-      box-shadow: 0 4px 14px rgba(0,85,204,0.4);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .mic-btn:hover { background: #0070e0; }
-    .mic-btn.listening {
-      background: #cc0000;
-      box-shadow: 0 0 0 4px rgba(204,0,0,0.3);
-      animation: mic-pulse 1s ease-in-out infinite;
-    }
-    @keyframes mic-pulse {
-      0%, 100% { box-shadow: 0 0 0 4px rgba(204,0,0,0.3); }
-      50%       { box-shadow: 0 0 0 10px rgba(204,0,0,0.1); }
-    }
-
     .voice-log {
-      font-size: 0.85rem;
-      opacity: 0.6;
-      margin-top: 8px;
-      height: 22px;
+      display: none;
       text-align: center;
     }
 
@@ -310,9 +281,7 @@
 
   <div class="controls">
     <button class="reset-btn" onclick="resetGame()">リセット</button>
-    <button class="mic-btn" id="micBtn" onclick="toggleVoice()" title="音声入力">🎤</button>
   </div>
-  <p class="desc" style="margin-top:10px;">タップ、もしくは「エー」「ビー」「シー」などとマイクを押しながら話してください</p>
   <div class="voice-log" id="voiceLog"></div>
 
   <script>
@@ -573,86 +542,6 @@
         }
         return [bestCol, best];
       }
-    }
-
-    // ---- Voice Input ----
-
-    // Column A-G mapped to index 0-6
-    const colNames = [
-      { col: 0, keys: ['えー', 'エー', 'a', 'A', 'Ａ', 'ａ'] },
-      { col: 1, keys: ['びー', 'ビー', 'b', 'B', 'Ｂ', 'ｂ'] },
-      { col: 2, keys: ['しー', 'シー', 'c', 'C', 'Ｃ', 'ｃ'] },
-      { col: 3, keys: ['でぃー', 'ディー', 'dい', 'd', 'D', 'Ｄ', 'ｄ'] },
-      { col: 4, keys: ['いー', 'イー', 'e', 'E', 'Ｅ', 'ｅ'] },
-      { col: 5, keys: ['えふ', 'エフ', 'f', 'F', 'Ｆ', 'ｆ'] },
-      { col: 6, keys: ['じー', 'ジー', 'g', 'G', 'Ｇ', 'ｇ'] },
-    ];
-
-    function parseColumn(text) {
-      text = text.trim().toLowerCase();
-      // Longer patterns first to avoid partial matches (e.g. "えふ" before "え")
-      const sorted = [...colNames].sort((a, b) =>
-        Math.max(...b.keys.map(k => k.length)) - Math.max(...a.keys.map(k => k.length))
-      );
-      for (const { col, keys } of sorted) {
-        if (keys.some(k => text.includes(k.toLowerCase()))) return col;
-      }
-      return null;
-    }
-
-    let recognition = null;
-    let listening = false;
-
-    function toggleVoice() {
-      if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
-        document.getElementById('voiceLog').textContent = '音声入力はこのブラウザで未対応です';
-        return;
-      }
-      if (listening) {
-        stopVoice();
-      } else {
-        startVoice();
-      }
-    }
-
-    function startVoice() {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      recognition = new SR();
-      recognition.lang = 'ja-JP';
-      recognition.continuous = false;
-      recognition.interimResults = false;
-
-      recognition.onstart = () => {
-        listening = true;
-        document.getElementById('micBtn').classList.add('listening');
-        document.getElementById('voiceLog').textContent = '🎤 聞いています...';
-      };
-
-      recognition.onresult = (e) => {
-        const text = e.results[0][0].transcript;
-        document.getElementById('voiceLog').textContent = `認識: 「${text}」`;
-        const col = parseColumn(text);
-        if (col !== null) {
-          handleDrop(col);
-        } else {
-          document.getElementById('voiceLog').textContent = `「${text}」— 列番号が認識できませんでした`;
-        }
-      };
-
-      recognition.onerror = (e) => {
-        document.getElementById('voiceLog').textContent = `エラー: ${e.error}`;
-        stopVoice();
-      };
-
-      recognition.onend = () => stopVoice();
-
-      recognition.start();
-    }
-
-    function stopVoice() {
-      listening = false;
-      document.getElementById('micBtn').classList.remove('listening');
-      if (recognition) { try { recognition.stop(); } catch(e) {} }
     }
 
     resetGame();
