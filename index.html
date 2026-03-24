@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>四目並べ</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #1a1a2e;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      color: white;
+    }
+
+    h1 {
+      font-size: 2rem;
+      margin-bottom: 12px;
+      letter-spacing: 0.1em;
+    }
+
+    .player-info {
+      display: flex;
+      gap: 40px;
+      margin-bottom: 16px;
+    }
+
+    .player {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.05rem;
+      opacity: 0.35;
+      transition: opacity 0.2s;
+    }
+
+    .player.active { opacity: 1; }
+
+    .player-disc {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+    }
+
+    .player-disc.red {
+      background: radial-gradient(circle at 35% 30%, #ff8080, #cc0000);
+    }
+
+    .player-disc.yellow {
+      background: radial-gradient(circle at 35% 30%, #ffe566, #e6a800);
+    }
+
+    .status {
+      font-size: 1.2rem;
+      margin-bottom: 14px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+    }
+
+    /* Column drop buttons */
+    .col-buttons {
+      display: grid;
+      grid-template-columns: repeat(7, 70px);
+      gap: 5px;
+      padding: 0 12px;
+      margin-bottom: 4px;
+    }
+
+    .col-btn {
+      height: 28px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      color: transparent;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .col-btn:hover {
+      background: rgba(255,255,255,0.12);
+      color: white;
+    }
+
+    /* Board */
+    .board {
+      background: #0055cc;
+      padding: 12px;
+      border-radius: 10px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    }
+
+    .board-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 70px);
+      grid-template-rows: repeat(6, 70px);
+      gap: 5px;
+    }
+
+    .cell {
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      background: #1a1a2e;
+      cursor: pointer;
+      box-shadow: inset 0 4px 10px rgba(0,0,0,0.6);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .disc {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      transform: translateY(-600%);
+      animation: drop 0.38s cubic-bezier(0.3, 0.5, 0.4, 1) forwards;
+    }
+
+    .disc.red {
+      background: radial-gradient(circle at 35% 30%, #ff8080, #cc0000);
+    }
+
+    .disc.red::after {
+      content: '';
+      position: absolute;
+      top: 10%;
+      left: 14%;
+      width: 28%;
+      height: 22%;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.3);
+      transform: rotate(-30deg);
+    }
+
+    .disc.yellow {
+      background: radial-gradient(circle at 35% 30%, #ffe566, #e6a800);
+    }
+
+    .disc.yellow::after {
+      content: '';
+      position: absolute;
+      top: 10%;
+      left: 14%;
+      width: 28%;
+      height: 22%;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.3);
+      transform: rotate(-30deg);
+    }
+
+    .disc.preview {
+      opacity: 0.4;
+      animation: none;
+      transform: translateY(0);
+    }
+
+    @keyframes drop {
+      0%   { transform: translateY(-600%); }
+      65%  { transform: translateY(6%); }
+      82%  { transform: translateY(-4%); }
+      100% { transform: translateY(0); }
+    }
+
+    .cell.win-cell .disc {
+      animation: drop 0.38s cubic-bezier(0.3, 0.5, 0.4, 1) forwards,
+                 win-pulse 0.55s 0.38s ease-in-out infinite alternate;
+    }
+
+    @keyframes win-pulse {
+      from { filter: brightness(1); }
+      to   { filter: brightness(1.7); }
+    }
+
+    /* Controls */
+    .controls {
+      margin-top: 22px;
+    }
+
+    button {
+      padding: 11px 28px;
+      font-size: 1rem;
+      border: none;
+      border-radius: 28px;
+      cursor: pointer;
+      background: #0055cc;
+      color: white;
+      letter-spacing: 0.05em;
+      transition: all 0.2s;
+      box-shadow: 0 4px 14px rgba(0,85,204,0.4);
+    }
+
+    button:hover {
+      background: #0070e0;
+      transform: translateY(-2px);
+    }
+  </style>
+</head>
+<body>
+  <h1>四目並べ</h1>
+
+  <div class="player-info">
+    <div class="player active" id="p1">
+      <div class="player-disc red"></div>
+      <span>プレイヤー 1</span>
+    </div>
+    <div class="player" id="p2">
+      <div class="player-disc yellow"></div>
+      <span>プレイヤー 2</span>
+    </div>
+  </div>
+
+  <div class="status" id="status">プレイヤー 1 のターン</div>
+
+  <div class="col-buttons" id="colButtons"></div>
+  <div class="board">
+    <div class="board-grid" id="boardGrid"></div>
+  </div>
+
+  <div class="controls">
+    <button onclick="resetGame()">リセット</button>
+  </div>
+
+  <script>
+    const ROWS = 6, COLS = 7;
+    let grid, currentPlayer, gameOver;
+
+    function initGame() {
+      grid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+      currentPlayer = 1;
+      gameOver = false;
+    }
+
+    function buildUI() {
+      const colButtons = document.getElementById('colButtons');
+      colButtons.innerHTML = '';
+      for (let c = 0; c < COLS; c++) {
+        const btn = document.createElement('div');
+        btn.className = 'col-btn';
+        btn.textContent = '▼';
+        btn.addEventListener('click', () => handleDrop(c));
+        colButtons.appendChild(btn);
+      }
+
+      const boardGrid = document.getElementById('boardGrid');
+      boardGrid.innerHTML = '';
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const cell = document.createElement('div');
+          cell.className = 'cell';
+          cell.id = `c${r}_${c}`;
+          cell.addEventListener('click', () => handleDrop(c));
+          boardGrid.appendChild(cell);
+        }
+      }
+    }
+
+    function handleDrop(col) {
+      if (gameOver) return;
+
+      clearPreview();
+
+      let row = -1;
+      for (let r = ROWS - 1; r >= 0; r--) {
+        if (grid[r][col] === 0) { row = r; break; }
+      }
+      if (row === -1) return;
+
+      grid[row][col] = currentPlayer;
+      placePiece(row, col, currentPlayer);
+
+      const winCells = checkWin(row, col);
+      if (winCells) {
+        winCells.forEach(([r, c]) => {
+          document.getElementById(`c${r}_${c}`).classList.add('win-cell');
+        });
+        document.getElementById('status').textContent =
+          `🎉 プレイヤー ${currentPlayer} の勝利！`;
+        gameOver = true;
+        return;
+      }
+
+      if (grid[0].every(v => v !== 0)) {
+        document.getElementById('status').textContent = '引き分け！';
+        gameOver = true;
+        return;
+      }
+
+      currentPlayer = currentPlayer === 1 ? 2 : 1;
+      updateStatus();
+
+      showPreview();
+    }
+
+    function placePiece(row, col, player) {
+      const cell = document.getElementById(`c${row}_${col}`);
+      const disc = document.createElement('div');
+      disc.className = `disc ${player === 1 ? 'red' : 'yellow'}`;
+      cell.appendChild(disc);
+    }
+
+    function checkWin(row, col) {
+      const player = grid[row][col];
+      const dirs = [
+        [[0, 1], [0, -1]],
+        [[1, 0], [-1, 0]],
+        [[1, 1], [-1, -1]],
+        [[1, -1], [-1, 1]],
+      ];
+      for (const [d1, d2] of dirs) {
+        let cells = [[row, col]];
+        for (const [dr, dc] of [d1, d2]) {
+          let r = row + dr, c = col + dc;
+          while (r >= 0 && r < ROWS && c >= 0 && c < COLS && grid[r][c] === player) {
+            cells.push([r, c]);
+            r += dr; c += dc;
+          }
+        }
+        if (cells.length >= 4) return cells;
+      }
+      return null;
+    }
+
+    function updateStatus() {
+      document.getElementById('status').textContent =
+        `プレイヤー ${currentPlayer} のターン`;
+      document.getElementById('p1').classList.toggle('active', currentPlayer === 1);
+      document.getElementById('p2').classList.toggle('active', currentPlayer === 2);
+    }
+
+    function resetGame() {
+      initGame();
+      buildUI();
+      updateStatus();
+      showPreview();
+    }
+
+    // ---- Preview ----
+
+    function clearPreview() {
+      document.querySelectorAll('.disc.preview').forEach(el => el.remove());
+    }
+
+    function showPreview() {
+      clearPreview();
+      if (gameOver) return;
+
+      const g = grid.map(r => [...r]);
+      const maximizing = currentPlayer === 2;
+      const [bestCol] = minimax(g, 7, -Infinity, Infinity, maximizing, -1, -1);
+      if (bestCol === null) return;
+
+      const row = lowestRow(grid, bestCol);
+      if (row === -1) return;
+
+      const disc = document.createElement('div');
+      disc.className = `disc ${currentPlayer === 1 ? 'red' : 'yellow'} preview`;
+      document.getElementById(`c${row}_${bestCol}`).appendChild(disc);
+    }
+
+    // ---- Minimax ----
+
+    function lowestRow(g, col) {
+      for (let r = ROWS - 1; r >= 0; r--) {
+        if (g[r][col] === 0) return r;
+      }
+      return -1;
+    }
+
+    function winAt(g, row, col) {
+      const p = g[row][col];
+      if (!p) return false;
+      const dirs = [[0,1],[1,0],[1,1],[1,-1]];
+      for (const [dr, dc] of dirs) {
+        let cnt = 1;
+        for (const s of [1, -1]) {
+          let r = row + dr*s, c = col + dc*s;
+          while (r >= 0 && r < ROWS && c >= 0 && c < COLS && g[r][c] === p) {
+            cnt++; r += dr*s; c += dc*s;
+          }
+        }
+        if (cnt >= 4) return true;
+      }
+      return false;
+    }
+
+    // Score a window from one player's perspective (opponent pieces = blocked, skip)
+    function scoreWindow(win, p) {
+      const mine  = win.filter(v => v === p).length;
+      const empty = win.filter(v => v === 0).length;
+      if (mine + empty < 4) return 0; // blocked by opponent
+      if (mine === 4) return 100;
+      if (mine === 3) return 5;
+      if (mine === 2) return 2;
+      return 0;
+    }
+
+    function evaluate(g) {
+      const mid = Math.floor(COLS / 2);
+      let score = 0;
+
+      // Center column (symmetric)
+      for (let r = 0; r < ROWS; r++) {
+        if (g[r][mid] === 2) score += 3;
+        else if (g[r][mid] === 1) score -= 3;
+      }
+
+      const windows = [];
+      for (let r = 0; r < ROWS; r++)
+        for (let c = 0; c <= COLS - 4; c++)
+          windows.push([g[r][c], g[r][c+1], g[r][c+2], g[r][c+3]]);
+      for (let c = 0; c < COLS; c++)
+        for (let r = 0; r <= ROWS - 4; r++)
+          windows.push([g[r][c], g[r+1][c], g[r+2][c], g[r+3][c]]);
+      for (let r = 0; r <= ROWS - 4; r++)
+        for (let c = 0; c <= COLS - 4; c++)
+          windows.push([g[r][c], g[r+1][c+1], g[r+2][c+2], g[r+3][c+3]]);
+      for (let r = 3; r < ROWS; r++)
+        for (let c = 0; c <= COLS - 4; c++)
+          windows.push([g[r][c], g[r-1][c+1], g[r-2][c+2], g[r-3][c+3]]);
+
+      for (const w of windows) {
+        score += scoreWindow(w, 2);
+        score -= scoreWindow(w, 1);
+      }
+
+      return score;
+    }
+
+    // Column order: center-first for better pruning
+    const COL_ORDER = [3, 2, 4, 1, 5, 0, 6];
+
+    function minimax(g, depth, alpha, beta, maximizing, lastR, lastC) {
+      if (lastR !== -1 && winAt(g, lastR, lastC)) {
+        const winner = g[lastR][lastC];
+        return [null, winner === 2 ? 1000000 + depth : -1000000 - depth];
+      }
+
+      const valid = COL_ORDER.filter(c => lowestRow(g, c) !== -1);
+
+      if (depth === 0 || valid.length === 0) {
+        return [null, valid.length === 0 ? 0 : evaluate(g)];
+      }
+
+      let bestCol = valid[0];
+      if (maximizing) {
+        let best = -Infinity;
+        for (const col of valid) {
+          const row = lowestRow(g, col);
+          g[row][col] = 2;
+          const [, score] = minimax(g, depth - 1, alpha, beta, false, row, col);
+          g[row][col] = 0;
+          if (score > best) { best = score; bestCol = col; }
+          alpha = Math.max(alpha, best);
+          if (alpha >= beta) break;
+        }
+        return [bestCol, best];
+      } else {
+        let best = Infinity;
+        for (const col of valid) {
+          const row = lowestRow(g, col);
+          g[row][col] = 1;
+          const [, score] = minimax(g, depth - 1, alpha, beta, true, row, col);
+          g[row][col] = 0;
+          if (score < best) { best = score; bestCol = col; }
+          beta = Math.min(beta, best);
+          if (alpha >= beta) break;
+        }
+        return [bestCol, best];
+      }
+    }
+
+    resetGame();
+  </script>
+</body>
+</html>
